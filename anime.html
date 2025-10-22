@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Anime Universe — Heroes & Villains</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+  :root{ --bg:#0e0e0e; --card:#0f0f14; --accent1:#e63946; --accent2:#4a00e0; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#08070a 0%, #0e0e12 100%);font-family:Poppins,system-ui,Segoe UI,Roboto;color:#eee;-webkit-font-smoothing:antialiased}
+
+  /* Landing */
+  .landing{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden}
+  .aura { position:absolute; left:50%; top:44%; width:520px; height:520px; transform:translate(-50%,-50%); background:radial-gradient(circle at 30% 30%, rgba(230,57,70,0.24), rgba(74,0,224,0.18), transparent 60%); filter:blur(80px); animation:pulse 4s ease-in-out infinite alternate; pointer-events:none; z-index:0; }
+  @keyframes pulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.12)}}
+  .landing h1{z-index:1;font-size:3rem;margin:0;text-transform:uppercase;letter-spacing:1px}
+  .enter-btn{z-index:1;margin-top:22px;padding:12px 30px;border-radius:999px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#fff;font-weight:700;cursor:pointer;box-shadow:0 10px 40px rgba(74,0,224,0.15)}
+
+  /* Universe layout */
+  .universe{display:none; min-height:100vh; padding:28px; position:relative; z-index:3;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap}
+  .tab{padding:8px 14px;border-radius:999px;background:#121217;border:1px solid #333;color:#ddd;cursor:pointer;font-weight:600}
+  .tab.active{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#fff;box-shadow:0 8px 30px rgba(74,0,224,0.12)}
+
+  /* scroller */
+  .scroller-wrap{ margin-top:18px; position:relative; }
+  .scroller{display:flex;gap:18px;overflow-x:auto;scroll-behavior:smooth;padding:18px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.12) transparent}
+  .scroller::-webkit-scrollbar{height:12px}
+  .scroller::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:10px}
+
+  /* Card */
+  .card{min-width:210px;width:210px;background:var(--card);border-radius:14px;overflow:hidden;position:relative;box-shadow:0 8px 30px rgba(0,0,0,0.6);transform-origin:center;transition: transform .22s ease, box-shadow .22s ease;flex-shrink:0}
+  .card:hover{transform:translateY(-6px) scale(1.04);box-shadow:0 22px 60px rgba(0,0,0,0.75)}
+  .thumb{display:block;width:100%;height:180px;object-fit:cover}
+  .meta{padding:12px;text-align:left;position:relative;z-index:3}
+  .meta h4{margin:0 0 6px 0;font-size:1rem}
+  .meta p{margin:0;font-size:0.86rem;color:#cbd1d6}
+
+  /* aura for cards (heroes + villains) */
+  .card::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:20%;
+    width:220px;
+    height:220px;
+    transform:translateX(-50%) scale(.9);
+    border-radius:50%;
+    filter:blur(32px);
+    opacity:0;
+    z-index:1;
+    pointer-events:none;
+    background: radial-gradient(circle, var(--aura, rgba(255,255,255,0.35)), transparent 45%);
+    mix-blend-mode:screen;
+    transition: opacity .35s ease, transform .35s ease, filter .35s ease;
+  }
+  .card:hover::after{opacity:0.95;transform:translateX(-50%) scale(1.08);filter:blur(20px)}
+
+  /* Villain toggle button (glowing per anime) */
+  .villain-toggle{display:inline-flex;gap:10px;align-items:center;justify-content:center;margin:18px auto 6px;padding:10px 18px;border-radius:999px;cursor:pointer;background:#121217;color:#fff;border:1px solid #333;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,0.5);transition:transform .18s,box-shadow .18s,background .18s}
+  .villain-toggle:hover{transform:translateY(-3px)}
+  .villain-toggle.demon{background:linear-gradient(90deg,#ff6a5a,#b30000)}
+  .villain-toggle.jjk{background:linear-gradient(90deg,#9b6bff,#7a00ff)}
+  .villain-toggle.naruto{background:linear-gradient(90deg,#ffb57a,#ff6a2d)}
+  .villain-toggle.onepiece{background:linear-gradient(90deg,#7ad1ff,#2b9cff)}
+
+  /* Villains panel */
+  .villains-panel{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.9,.2,1),opacity .28s ease,transform .32s;opacity:0;transform:scale(.98);margin-top:6px}
+  .villains-panel.open{opacity:1;transform:scale(1);max-height:520px}
+  .villain-scroller{display:flex;gap:16px;overflow-x:auto;padding:12px;margin-top:8px}
+  .villain-card{min-width:200px;width:200px;background:#161616;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 10px 30px rgba(0,0,0,0.6);flex-shrink:0;transition:transform .22s,box-shadow .22s}
+  .villain-card:hover{transform:translateY(-6px) scale(1.05);box-shadow:0 22px 60px rgba(0,0,0,0.75)}
+  .villain-card .thumb{height:150px;object-fit:cover}
+  .villain-meta{padding:10px;color:#ddd}
+  .villain-meta h4{margin:0 0 6px 0}
+  .villain-meta p{margin:0;font-size:0.88rem;color:#bdbdbd}
+  .back-heroes{display:inline-block;margin:10px 12px;padding:8px 12px;border-radius:8px;background:#111111;border:1px solid #2b2b2b;color:#fff;cursor:pointer;font-weight:600}
+
+  /* particles */
+  .particles-root{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .particle{position:absolute;width:12px;height:12px;background-size:contain;background-repeat:no-repeat;will-change:transform,opacity;pointer-events:none}
+
+  /* music toggle */
+  #musicToggle{position:fixed;right:18px;top:18px;z-index:6;padding:8px 12px;border-radius:999px;background:#121217;border:1px solid #2b2b2b;color:#eee;cursor:pointer}
+  #musicToggle.playing{background:linear-gradient(90deg,var(--accent1),var(--accent2));box-shadow:0 10px 30px rgba(74,0,224,0.18)}
+
+  /* responsive */
+  @media(max-width:900px){.card{min-width:180px;width:180px}.thumb{height:150px}}
+  @media(max-width:560px){.card{min-width:150px;width:150px}.thumb{height:120px}.villain-card{min-width:150px;width:150px}}
+</style>
+</head>
+<body>
+
+  <!-- particles -->
+  <div class="particles-root" id="particlesRoot"></div>
+
+  <!-- audio -->
+  <audio id="bgAudio" loop preload="auto"></audio>
+  <button id="musicToggle">🎵 Play Music</button>
+
+  <!-- landing -->
+  <main class="landing" id="landing">
+    <div class="aura"></div>
+    <div style="z-index:2">
+      <h1>Anime Universe</h1>
+      <button class="enter-btn" id="enterBtn">Enter the Universe</button>
+    </div>
+  </main>
+
+  <!-- universe -->
+  <section class="universe" id="universe" aria-hidden="true" style="display:none">
+    <div class="topbar">
+      <div class="tabs" id="tabsRow">
+        <div class="tab active" data-anime="demon">Demon Slayer</div>
+        <div class="tab" data-anime="jjk">Jujutsu Kaisen</div>
+        <div class="tab" data-anime="naruto">Naruto</div>
+        <div class="tab" data-anime="onepiece">One Piece</div>
+      </div>
+    </div>
+
+    <!-- heroes -->
+    <div class="scroller-wrap">
+      <div class="scroller" id="scroller"></div>
+    </div>
+
+    <!-- toggle area -->
+    <div id="villainToggleWrap" style="text-align:center; margin-top:6px;"></div>
+
+    <!-- villains panel -->
+    <div class="villains-panel" id="villainsPanel" aria-hidden="true">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 12px;">
+        <button class="back-heroes" id="backHeroesBtn">← Back to Heroes</button>
+        <div style="height:8px"></div>
+      </div>
+      <div class="villain-scroller" id="villainScroller"></div>
+    </div>
+
+    <!-- (Upper Moons kept for compatibility; hidden when using villains panel) -->
+    <div class="scroller-wrap" id="upperMoonsSection" style="display:none; margin-top:36px;">
+      <h2 style="color:#ff4545;text-align:center;margin:8px 0 12px;">Upper Moons — The Elite Demons</h2>
+      <div class="scroller" id="upperMoonsScroller"></div>
+    </div>
+  </section>
+
+<script>
+/* ---------------------------
+   Inline sprite SVGs (data-URLs)
+   --------------------------- */
+const SPRITES = {
+  flame: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g'><stop offset='0' stop-color='#fff6d1'/><stop offset='0.4' stop-color='#ffd07a'/><stop offset='1' stop-color='#ff5a2d'/></radialGradient></defs><path d='M32 2c0 0-8 10-8 18 0 8 8 14 8 14s8-6 8-14c0-8-8-18-8-18z' fill='url(#g)'/></svg>`)}`,
+  petal: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M32 6c6 7 10 14 6 24-4 10-14 16-14 16s-2-8 3-20C30 20 32 10 32 6z' fill='#ffb6d9'/></svg>`)}`,
+  energy: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='20' fill='#b85bff' opacity='0.85'/></svg>`)}`,
+  wave: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M0 36c12-12 24-12 36 0 12 12 24 12 28 12v16H0z' fill='#9fe7ff' opacity='0.9'/></svg>`)}`,
+};
+
+/* ---------------------------
+   Data (images: put files in images/; or replace with URLs)
+   --------------------------- */
+const animeData = {
+  demon:{
+    music:'audio/demon.mp3', sprite:SPRITES.flame, count:36,
+    characters:[
+      {name:'Tanjiro Kamado',img:'images/tanjiro.jpg',aura:'#FF6A5A',info:'Brave and kind-hearted demon slayer.'},
+      {name:'Sanemi Shinazugawa',img:'images/sanemi.jpeg',aura:'#53D769',info:'Wind Hashira, fierce and wild.'},
+      {name:'Giyu Tomioka',img:'images/giyu.jpeg',aura:'#4FB3FF',info:'Water Hashira: calm and precise.'},
+      {name:'Rengoku Kyojuro',img:'images/rengoku.jpeg',aura:'#FF8A3D',info:'Flame Hashira with burning soul.'}
+    ],
+    // upper moons treated as Demon Slayer villains (only shown when demon selected)
+    villains:[
+      {name:'Muzan Kibutsuji',img:'images/muzan.jpeg',power:'Immense regeneration & blood-based manipulation.',aura:'#B30000'},
+      {name:'Kokushibo',img:'images/kokushibo.jpeg',power:'Moon Breathing — cutting techniques.',aura:'#8A2BE2'},
+      {name:'Doma',img:'images/doma.jpeg',power:'Ice/romantic cult techniques — frozen attacks.',aura:'#4FB3FF'},
+      {name:'Akaza',img:'images/akaza.jpeg',power:'Destructive Death — lethal martial art.',aura:'#FF6A00'}
+    ]
+  },
+  jjk:{
+    music:'audio/jjk.mp3', sprite:SPRITES.energy, count:40,
+    characters:[
+      {name:'Satoru Gojo',img:'images/gojo.jpeg',aura:'#00FFFF',info:'Limitless power and playful arrogance.'},
+      {name:'Ryomen Sukuna',img:'images/sukuna.jpeg',aura:'#FF1493',info:'King of Curses, imposing and cruel.'},
+      {name:'Yuji Itadori',img:'images/yuji.jpeg',aura:'#FF8C00',info:'Compassionate vessel with iron will.'},
+      {name:'Megumi Fushiguro',img:'images/megumi.jpeg',aura:'#7A5CFF',info:'Stoic, skilled shikigami user.'}
+    ],
+    villains:[
+      {name:'Ryomen Sukuna',img:'images/sukuna.jpeg',power:'King of Curses — overwhelming cursed energy.',aura:'#b30086'},
+      {name:'Mahito',img:'images/mahito.jpeg',power:'Idle Transfiguration — manipulates souls.',aura:'#9b59ff'},
+      {name:'Kenjaku',img:'images/kenjaku.jpeg',power:'Ancient sorcerer — manipulates bodies/curses.',aura:'#7a00ff'},
+      {name:'Jogo',img:'images/jogo.jpeg',power:'Volcano curse — destructive fire.',aura:'#ff6a2d'}
+    ]
+  },
+  naruto:{
+    music:'audio/naruto.mp3', sprite:SPRITES.petal, count:36,
+    characters:[
+      {name:'Naruto Uzumaki',img:'images/naruto.jpeg',aura:'#FFC66D',info:'The hero who never gives up.'},
+      {name:'Sasuke Uchiha',img:'images/sasuke.jpeg',aura:'#2C2C2C',info:'Driven by vengeance and skill.'},
+      {name:'Itachi Uchiha',img:'images/itachi.jpeg',aura:'#AA3333',info:'Tragic genius of the Uchiha clan.'},
+      {name:'Kakashi Hatake',img:'images/kakashi.jpeg',aura:'#89A9B7',info:'Copy ninja and mentor.'}
+    ],
+    villains:[
+      {name:'Madara Uchiha',img:'images/madara.jpeg',power:'Rinnegan/Mangekyō — godlike ocular power.',aura:'#ff6a2d'},
+      {name:'Pain (Nagato)',img:'images/pain.jpeg',power:'Six Paths — devastating chakra control.',aura:'#ff9b66'},
+      {name:'Orochimaru',img:'images/orochimaru.jpeg',power:'Forbidden jutsu & immortality experiments.',aura:'#8f7a00'},
+      {name:'Obito Uchiha',img:'images/obito.jpeg',power:'Space-time control & Ten-Tails.',aura:'#aa4444'}
+    ]
+  },
+  onepiece:{
+    music:'audio/onepiece.mp3', sprite:SPRITES.wave, count:30,
+    characters:[
+      {name:'Monkey D. Luffy',img:'images/luffy.jpeg',aura:'#FF6A5A',info:'Dreamer aiming to be Pirate King.'},
+      {name:'Roronoa Zoro',img:'images/zoro.jpeg',aura:'#00C853',info:'Unwavering swordsman.'},
+      {name:'Vinsmoke Sanji',img:'images/sanji.jpeg',aura:'#FF8A3D',info:'Chef with a fiery kick.'},
+      {name:'Nami',img:'images/nami.jpeg',aura:'#FFD54A',info:'Navigator and storm-reader.'}
+    ],
+    villains:[
+      {name:'Blackbeard',img:'images/blackbeard.jpeg',power:'Two Devil Fruits — chaos and power.',aura:'#333333'},
+      {name:'Kaido',img:'images/kaido.jpeg',power:'“Strongest Creature” — near-immortal dragon.',aura:'#2b9cff'},
+      {name:'Doflamingo',img:'images/doflamingo.jpeg',power:'String manipulation — ruthless control.',aura:'#ff6a2d'},
+      {name:'Big Mom',img:'images/bigmom.jpeg',power:'Soul-sucking Soru — immense Yonko power.',aura:'#ff7a7a'}
+    ]
+  }
+};
+
+/* ---------------------------
+   DOM refs
+   --------------------------- */
+const landing = document.getElementById('landing');
+const enterBtn = document.getElementById('enterBtn');
+const universe = document.getElementById('universe');
+const scroller = document.getElementById('scroller');
+const tabs = document.querySelectorAll('.tab');
+const particlesRoot = document.getElementById('particlesRoot');
+const bgAudio = document.getElementById('bgAudio');
+const musicToggle = document.getElementById('musicToggle');
+const villainToggleWrap = document.getElementById('villainToggleWrap');
+const villainsPanel = document.getElementById('villainsPanel');
+const villainScroller = document.getElementById('villainScroller');
+const upperMoonsSection = document.getElementById('upperMoonsSection');
+const upperMoonsScroller = document.getElementById('upperMoonsScroller');
+const backHeroesBtn = document.getElementById('backHeroesBtn');
+
+let currentAnime = 'demon';
+let villainsOpen = false;
+
+/* ---------------------------
+   Page flow
+   --------------------------- */
+enterBtn.addEventListener('click', ()=>{
+  landing.style.display = 'none';
+  universe.style.display = 'block';
+  setAnime('demon');
+});
+
+/* music toggle */
+musicToggle.addEventListener('click', ()=>{
+  if (bgAudio.paused) { bgAudio.play().catch(()=>{}); musicToggle.classList.add('playing'); musicToggle.textContent = '🔇 Stop Music'; }
+  else { bgAudio.pause(); musicToggle.classList.remove('playing'); musicToggle.textContent = '🎵 Play Music'; }
+});
+
+/* tabs */
+tabs.forEach(t=>{ t.addEventListener('click', ()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); setAnime(t.dataset.anime); }); });
+
+/* back to heroes button inside villains panel */
+backHeroesBtn.addEventListener('click', ()=> {
+  // close villains panel
+  villainsPanel.classList.remove('open');
+  villainsPanel.style.maxHeight = '0';
+  villainsPanel.setAttribute('aria-hidden','true');
+  villainsOpen = false;
+  // restore normal hero view (scroller already has heroes)
+});
+
+/* ---------------------------
+   Render heroes + Villain toggle logic
+   --------------------------- */
+function setAnime(key){
+  currentAnime = key;
+  const data = animeData[key];
+  if(!data) return;
+
+  // music
+  bgAudio.src = data.music;
+  bgAudio.load();
+  if (musicToggle.classList.contains('playing')) bgAudio.play().catch(()=>{});
+
+  // spawn particles for theme
+  const effect = key === 'demon' ? 'flame' : key === 'jjk' ? 'energy' : key === 'naruto' ? 'petal' : 'wave';
+  spawnParticles(data.sprite, data.count, effect);
+
+  // populate heroes
+  scroller.innerHTML = '';
+  data.characters.forEach(ch=>{
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.style.setProperty('--aura', ch.aura);
+    c.innerHTML = `<img class="thumb" src="${ch.img}" alt="${ch.name}"><div class="meta"><h4>${ch.name}</h4><p>${ch.info || ''}</p></div>`;
+    scroller.appendChild(c);
+  });
+
+  // reset villains UI
+  villainToggleWrap.innerHTML = '';
+  villainsPanel.classList.remove('open');
+  villainsPanel.style.maxHeight = '0';
+  villainsPanel.setAttribute('aria-hidden','true');
+  villainsOpen = false;
+  villainScroller.innerHTML = '';
+
+  if (key === 'demon'){
+    // show a glowing View Villains button specific to Demon Slayer (Upper Moons)
+    const btn = document.createElement('button');
+    btn.className = 'villain-toggle demon';
+    btn.innerText = '⚔️ View Villains';
+    btn.addEventListener('click', ()=> toggleVillainsForAnime('demon', btn));
+    villainToggleWrap.appendChild(btn);
+    // hide the static upperMoonsSection (we use the villains panel instead)
+    upperMoonsSection.style.display = 'none';
+  } else {
+    // for other animes create their respective View Villains button
+    const btn = document.createElement('button');
+    btn.className = `villain-toggle ${key}`;
+    btn.innerText = '⚔️ View Villains';
+    btn.addEventListener('click', ()=> toggleVillainsForAnime(key, btn));
+    villainToggleWrap.appendChild(btn);
+    // ensure upper moons hidden for non-demon
+    upperMoonsSection.style.display = 'none';
+  }
+}
+
+/* ---------------------------
+   Toggle villains panel (fade-in) - unified for all animes
+   --------------------------- */
+function toggleVillainsForAnime(key, btnEl){
+  const data = animeData[key];
+  if(!data) return;
+  // toggle state
+  villainsOpen = !villainsOpen;
+  if(villainsOpen){
+    // populate villains (for Demon, use the demon.villains which are Upper Moons)
+    const list = data.villains || [];
+    villainScroller.innerHTML = '';
+    list.forEach(v=>{
+      const card = document.createElement('div');
+      card.className = 'villain-card';
+      card.style.setProperty('--aura', v.aura || '#ffffff88');
+      card.innerHTML = `<img class="thumb" src="${v.img}" alt="${v.name}"><div class="villain-meta"><h4>${v.name}</h4><p>${v.power || v.info || ''}</p></div>`;
+      // aura already handled by CSS via --aura
+      villainScroller.appendChild(card);
+    });
+    // open panel with fade
+    setTimeout(()=>{ villainsPanel.classList.add('open'); villainsPanel.style.maxHeight = '520px'; villainsPanel.setAttribute('aria-hidden','false'); }, 40);
+    btnEl.textContent = '🔒 Close Villains';
+  } else {
+    // close
+    villainsPanel.classList.remove('open');
+    villainsPanel.style.maxHeight = '0';
+    villainsPanel.setAttribute('aria-hidden','true');
+    btnEl.textContent = '⚔️ View Villains';
+  }
+}
+
+/* ---------------------------
+   Particle engine (continuous)
+   --------------------------- */
+let particles = [], rafId = null;
+function spawnParticles(spriteUrl, count, effect){
+  // clear existing
+  particles.forEach(p=>p.el.remove());
+  particles = [];
+  const vw = window.innerWidth, vh = window.innerHeight;
+  for(let i=0;i<count;i++){
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.backgroundImage = `url("${spriteUrl}")`;
+    const size = Math.round(Math.random()*18 + 8);
+    el.style.width = `${size}px`; el.style.height = `${size}px`;
+    let x = Math.random()*vw, y = Math.random()*vh;
+    let vx=0, vy=0;
+    if(effect === 'flame'){ vx = (Math.random()-0.5)*0.3; vy = - (0.2 + Math.random()*0.8)*(30/size); el.style.opacity = 0.6 + Math.random()*0.4; }
+    else if(effect === 'petal'){ vx = (Math.random()-0.5)*0.6; vy = (0.2 + Math.random()*0.9); el.style.opacity = 0.75 + Math.random()*0.25; }
+    else if(effect === 'energy'){ vx = (Math.random()-0.5)*0.6; vy = (Math.random()-0.5)*0.6; el.style.opacity = 0.5 + Math.random()*0.5; el.style.filter='blur(1.5px)'; }
+    else { vx = 0.4 + Math.random()*0.9; vy = (Math.random()-0.5)*0.2; el.style.opacity = 0.45 + Math.random()*0.4; }
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    particlesRoot.appendChild(el);
+    particles.push({el,x,y,vx,vy,size,age:0});
+  }
+  if(!rafId) rafId = requestAnimationFrame(particleLoop);
+}
+function particleLoop(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  for(let p of particles){
+    p.x += p.vx; p.y += p.vy; p.age += 1;
+    if(Math.abs(p.vx) < 1 && Math.abs(p.vy) < 1) p.x += Math.sin((p.age + p.size)*0.01)*0.25;
+    if(p.y < -100){ p.y = vh + 20; p.x = Math.random()*vw; }
+    if(p.y > vh + 100){ p.y = -20; p.x = Math.random()*vw; }
+    if(p.x < -100){ p.x = vw + 20; p.y = Math.random()*vh; }
+    if(p.x > vw + 100){ p.x = -20; p.y = Math.random()*vh; }
+    p.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  }
+  rafId = requestAnimationFrame(particleLoop);
+}
+
+/* ---------------------------
+   Responsive counts & preload
+   --------------------------- */
+function adaptCounts(){
+  const w = window.innerWidth;
+  Object.keys(animeData).forEach(k=>{
+    animeData[k].count = w < 720 ? Math.max(12, Math.round((animeData[k].count||36)*0.45)) : (animeData[k].count || 36);
+  });
+}
+adaptCounts();
+window.addEventListener('resize', ()=> { adaptCounts(); setAnime(currentAnime); });
+
+(function preload(){
+  Object.values(animeData).forEach(a=>{
+    if(a.characters) a.characters.forEach(c=>{ const im=new Image(); im.src = c.img; });
+    if(a.villains) a.villains.forEach(v=>{ const im=new Image(); im.src = v.img; });
+    if(a.music){ const au=new Audio(); au.src = a.music; }
+  });
+})();
+
+/* ---------------------------
+   Start state: landing shown — user clicks Enter to initialize
+   --------------------------- */
+</script>
+</body>
+</html>
+
+
+
+
